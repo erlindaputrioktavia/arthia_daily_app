@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { useEffect, useTransition } from "react";
+import { CreditCard, Landmark, Loader2, Smartphone, Wallet, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { createSource, updateSource } from "@/lib/actions/sources";
 import { sourceSchema, type SourceValues } from "@/lib/validators";
 import { useZodForm } from "@/lib/useZodForm";
+import { formatDigits } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,14 +27,39 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RupiahInput } from "@/components/RupiahInput";
-import type { Source } from "@/lib/types";
+import type { Source, SourceType } from "@/lib/types";
 
-const TYPE_LABELS: Record<string, string> = {
-  dompet: "Dompet",
-  rekening: "Rekening",
-  "e-wallet": "E-Wallet",
-  lainnya: "Lainnya",
-};
+const TYPE_OPTIONS: {
+  value: SourceType;
+  label: string;
+  icon: LucideIcon;
+  badgeClass: string;
+}[] = [
+  {
+    value: "dompet",
+    label: "Dompet",
+    icon: Wallet,
+    badgeClass: "bg-pastel-purple text-primary dark:bg-secondary",
+  },
+  {
+    value: "rekening",
+    label: "Rekening Bank",
+    icon: Landmark,
+    badgeClass: "bg-pastel-blue/70 text-info dark:bg-info/20",
+  },
+  {
+    value: "e-wallet",
+    label: "E-Wallet",
+    icon: Smartphone,
+    badgeClass: "bg-pastel-mint text-success dark:bg-success/20",
+  },
+  {
+    value: "lainnya",
+    label: "Lainnya",
+    icon: CreditCard,
+    badgeClass: "bg-pastel-pink text-danger dark:bg-danger/20",
+  },
+];
 
 interface SourceFormProps {
   open: boolean;
@@ -40,14 +67,15 @@ interface SourceFormProps {
   initial?: Source | null;
 }
 
-/** FR-2.1 / FR-2.2 — tambah & ubah sumber dana (nama, tipe, saldo awal). */
+/** Form tambah & ubah sumber dana (nama, jenis, saldo awal). */
 export function SourceForm({ open, onOpenChange, initial }: SourceFormProps) {
   const [pending, startTransition] = useTransition();
 
   const defaults = () => ({
     name: initial?.name ?? "",
     type: (initial?.type ?? "dompet") as SourceValues["type"],
-    initial_balance: initial ? String(initial.initial_balance) : "",
+    // Format ribuan sejak awal saat mode edit
+    initial_balance: initial ? formatDigits(String(initial.initial_balance)) : "",
   });
 
   const {
@@ -59,16 +87,20 @@ export function SourceForm({ open, onOpenChange, initial }: SourceFormProps) {
     formState: { errors },
   } = useZodForm(sourceSchema, { defaultValues: defaults() });
 
-  // Selalu isi ulang form sesuai data terbaru saat dialog dibuka
   useEffect(() => {
     if (open) reset(defaults());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, initial?.id]);
 
   const handleOpen = (o: boolean) => {
     if (!o) reset(defaults());
     onOpenChange(o);
   };
+
+  const selectedType = watch("type");
+  const currentMeta =
+    TYPE_OPTIONS.find((opt) => opt.value === selectedType) ?? TYPE_OPTIONS[0];
+  const HeaderIcon = currentMeta.icon;
 
   const onSubmit = (values: SourceValues) => {
     startTransition(async () => {
@@ -84,21 +116,36 @@ export function SourceForm({ open, onOpenChange, initial }: SourceFormProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpen}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{initial ? "Ubah" : "Tambah"} Sumber Dana</DialogTitle>
-          <DialogDescription>
-            Dompet, rekening bank, e-wallet, atau lainnya. Saldo akhir dihitung otomatis dari
-            transaksi.
-          </DialogDescription>
+          <div className="flex items-center gap-3">
+            <span
+              className={cn(
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl",
+                currentMeta.badgeClass
+              )}
+            >
+              <HeaderIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <DialogTitle>{initial ? "Ubah" : "Tambah"} Sumber Dana</DialogTitle>
+              <DialogDescription className="mt-0.5">
+                Saldo akhir dihitung otomatis dari saldo awal, transaksi, dan tabungan.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit((v) => onSubmit(v as unknown as SourceValues))} className="space-y-4" noValidate>
+        <form
+          onSubmit={handleSubmit((v) => onSubmit(v as unknown as SourceValues))}
+          className="space-y-4 pt-1"
+          noValidate
+        >
           <div className="space-y-1.5">
-            <Label htmlFor="source-name">Nama</Label>
+            <Label htmlFor="source-name">Nama Sumber Dana</Label>
             <Input
               id="source-name"
-              placeholder="Mis. Dompet Utama"
+              placeholder="Mis. Dompet Utama, BCA, atau GoPay"
               {...register("name")}
               autoFocus
             />
@@ -106,18 +153,20 @@ export function SourceForm({ open, onOpenChange, initial }: SourceFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-sm font-medium">Tipe</span>
+            <Label>Jenis Sumber Dana</Label>
             <Select
-              value={watch("type")}
-              onValueChange={(v) => setValue("type", v as SourceValues["type"], { shouldValidate: true })}
+              value={selectedType}
+              onValueChange={(v) =>
+                setValue("type", v as SourceValues["type"], { shouldValidate: true })
+              }
             >
               <SelectTrigger aria-label="Tipe sumber dana">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {Object.entries(TYPE_LABELS).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
+                {TYPE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -133,20 +182,20 @@ export function SourceForm({ open, onOpenChange, initial }: SourceFormProps) {
               onChange={(v) => setValue("initial_balance", v, { shouldValidate: true })}
             />
             <p className="text-xs text-muted-foreground">
-              Saldo saat pertama kali ditambahkan; bisa 0.
+              Saldo saat pertama kali ditambahkan; boleh diisi 0.
             </p>
             {errors.initial_balance && (
               <p className="text-xs text-destructive">{String(errors.initial_balance.message)}</p>
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="pt-1">
             <Button type="button" variant="outline" onClick={() => handleOpen(false)}>
               Batal
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Simpan
+              {initial ? "Simpan Perubahan" : "Simpan Sumber Dana"}
             </Button>
           </DialogFooter>
         </form>

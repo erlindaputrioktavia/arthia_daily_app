@@ -68,20 +68,34 @@ export async function updateSource(
 }
 
 /**
- * FR-2.2 — sumber dengan transaksi tidak boleh dihapus permanen (FK restrict);
- * hanya dinonaktifkan. Sumber tanpa transaksi boleh dihapus.
+ * Sumber dengan transaksi atau setoran tabungan tidak boleh dihapus permanen (FK restrict);
+ * hanya dinonaktifkan. Sumber tanpa riwayat boleh dihapus.
  */
 export async function deleteSource(id: string): Promise<ActionResult> {
   const supabase = createClient();
 
-  const { count } = await supabase
-    .from("transactions")
-    .select("*", { count: "exact", head: true })
-    .eq("source_id", id);
-  if ((count ?? 0) > 0) {
+  const [{ count: txCount }, { count: contribCount }] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("*", { count: "exact", head: true })
+      .eq("source_id", id),
+    supabase
+      .from("savings_contributions")
+      .select("*", { count: "exact", head: true })
+      .eq("source_id", id),
+  ]);
+
+  if ((txCount ?? 0) > 0) {
     return err(
-      "Sumber dana ini sudah memiliki transaksi dan tidak bisa dihapus. Nonaktifkan saja agar riwayat tetap utuh.",
+      `Sumber dana ini masih digunakan oleh ${txCount} transaksi dan tidak bisa dihapus. Nonaktifkan saja agar riwayat tetap utuh.`,
       "HAS_TRANSACTIONS"
+    );
+  }
+
+  if ((contribCount ?? 0) > 0) {
+    return err(
+      `Sumber dana ini masih digunakan oleh ${contribCount} catatan tabungan dan tidak bisa dihapus. Nonaktifkan saja agar riwayat tetap utuh.`,
+      "HAS_CONTRIBUTIONS"
     );
   }
 

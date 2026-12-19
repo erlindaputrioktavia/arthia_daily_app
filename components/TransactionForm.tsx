@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { createTransaction, updateTransaction } from "@/lib/actions/transactions";
 import { transactionSchema, type TransactionValues } from "@/lib/validators";
 import { useZodForm } from "@/lib/useZodForm";
+import { formatDigits } from "@/lib/format";
 import { jakartaLocalToISO, isoToJakartaLocal, nowJakartaLocalInput } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,9 +42,9 @@ interface TransactionFormProps {
 }
 
 /**
- * Form pemasukan/pengeluaran (FR-3.1, FR-4.1):
- * sumber dana, kategori, nominal, tanggal & jam (dd/mm/yyyy HH:mm), catatan.
- * FR-4.3: peringatan bila pengeluaran membuat saldo negatif.
+ * Form tambah & ubah pemasukan/pengeluaran:
+ * sumber dana, kategori, nominal, tanggal & jam (WIB), catatan.
+ * Menampilkan peringatan konfirmasi bila pengeluaran membuat saldo negatif.
  */
 export function TransactionForm({
   type,
@@ -54,12 +56,14 @@ export function TransactionForm({
 }: TransactionFormProps) {
   const [pending, startTransition] = useTransition();
   const [warning, setWarning] = useState<string | null>(null);
+  const income = type === "income";
 
   const defaults = () => ({
     type,
     source_id: initial?.source_id ?? "",
     category_id: initial?.category_id ?? "",
-    amount: initial ? String(initial.amount) : "",
+    // Format ribuan sejak awal saat mode edit agar tampilan Rupiah langsung rapi
+    amount: initial ? formatDigits(String(initial.amount)) : "",
     note: initial?.note ?? "",
     transaction_at: initial ? isoToJakartaLocal(initial.transaction_at) : nowJakartaLocalInput(),
   });
@@ -73,11 +77,11 @@ export function TransactionForm({
     formState: { errors },
   } = useZodForm(transactionSchema, { defaultValues: defaults() });
 
-  // Selalu isi ulang form sesuai data terbaru saat dialog dibuka
+  // Selalu isi ulang form sesuai data terbaru saat dialog dibuka atau data edit berubah
   useEffect(() => {
     if (open) reset(defaults());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, initial?.id]);
 
   const sourceId = watch("source_id");
   const categoryId = watch("category_id");
@@ -114,68 +118,88 @@ export function TransactionForm({
   };
 
   const filteredCategories = categories.filter((c) => c.type === type);
+  const availableSources = sources.filter((s) => s.is_active || s.id === initial?.source_id);
 
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {initial ? "Ubah" : "Tambah"} {type === "income" ? "Pemasukan" : "Pengeluaran"}
-            </DialogTitle>
-            <DialogDescription>
-              Isi rincian transaksi. Waktu mengikuti zona WIB (Asia/Jakarta).
-            </DialogDescription>
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl",
+                  income
+                    ? "bg-pastel-mint text-success dark:bg-success/20"
+                    : "bg-pastel-pink text-danger dark:bg-danger/20"
+                )}
+              >
+                {income ? (
+                  <ArrowDownLeft className="h-5 w-5" />
+                ) : (
+                  <ArrowUpRight className="h-5 w-5" />
+                )}
+              </span>
+              <div>
+                <DialogTitle>
+                  {initial ? "Ubah" : "Tambah"} {income ? "Pemasukan" : "Pengeluaran"}
+                </DialogTitle>
+                <DialogDescription className="mt-0.5">
+                  Isi rincian transaksi. Waktu mengikuti zona WIB (Asia/Jakarta).
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
 
           <form
             onSubmit={handleSubmit((v) => submit(v as unknown as TransactionValues))}
-            className="space-y-4"
+            className="space-y-4 pt-1"
             noValidate
-          >            <div className="space-y-1.5">
-              <Label>Sumber Dana</Label>
-              <Select
-                value={sourceId || undefined}
-                onValueChange={(v) => setValue("source_id", v, { shouldValidate: true })}
-              >
-                <SelectTrigger aria-label="Sumber dana">
-                  <SelectValue placeholder="Pilih sumber dana" />
-                </SelectTrigger>
-                <SelectContent>
-                  {sources
-                    .filter((s) => s.is_active || s.id === initial?.source_id)
-                    .map((s) => (
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Sumber Dana</Label>
+                <Select
+                  value={sourceId || undefined}
+                  onValueChange={(v) => setValue("source_id", v, { shouldValidate: true })}
+                >
+                  <SelectTrigger aria-label="Sumber dana">
+                    <SelectValue placeholder="Pilih sumber dana" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableSources.map((s) => (
                       <SelectItem key={s.id} value={s.id}>
                         {s.name}
                       </SelectItem>
                     ))}
-                </SelectContent>
-              </Select>
-              {errors.source_id && (
-                <p className="text-xs text-destructive">{errors.source_id.message}</p>
-              )}
-            </div>
+                  </SelectContent>
+                </Select>
+                {errors.source_id && (
+                  <p className="text-xs text-destructive">{errors.source_id.message}</p>
+                )}
+              </div>
 
-            <div className="space-y-1.5">
-              <Label>Kategori</Label>
-              <Select
-                value={categoryId || undefined}
-                onValueChange={(v) => setValue("category_id", v, { shouldValidate: true })}
-              >
-                <SelectTrigger aria-label="Kategori">
-                  <SelectValue placeholder="Pilih kategori" />
-                </SelectTrigger>
-                <SelectContent>
-                  {filteredCategories.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.category_id && (
-                <p className="text-xs text-destructive">{errors.category_id.message}</p>
-              )}
+              <div className="space-y-1.5">
+                <Label>Kategori</Label>
+                <Select
+                  value={categoryId || undefined}
+                  onValueChange={(v) => setValue("category_id", v, { shouldValidate: true })}
+                >
+                  <SelectTrigger aria-label="Kategori">
+                    <SelectValue placeholder="Pilih kategori" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {filteredCategories.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.category_id && (
+                  <p className="text-xs text-destructive">{errors.category_id.message}</p>
+                )}
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -191,7 +215,7 @@ export function TransactionForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="transaction_at">Tanggal & Jam Transaksi</Label>
+              <Label htmlFor="transaction_at">Tanggal &amp; Jam Transaksi</Label>
               <Input
                 id="transaction_at"
                 type="datetime-local"
@@ -211,26 +235,26 @@ export function TransactionForm({
               <Textarea
                 id="note"
                 rows={2}
-                placeholder="Mis. makan siang di kantin"
+                placeholder={income ? "Mis. bonus proyek bulan ini" : "Mis. makan siang bersama teman"}
                 {...register("note")}
               />
               {errors.note && <p className="text-xs text-destructive">{errors.note.message}</p>}
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="pt-1">
               <Button type="button" variant="outline" onClick={() => handleOpen(false)}>
                 Batal
               </Button>
               <Button type="submit" disabled={pending}>
                 {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Simpan
+                {initial ? "Simpan Perubahan" : "Simpan Transaksi"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* FR-4.3 — konfirmasi bila saldo sumber dana jadi negatif */}
+      {/* Konfirmasi bila saldo sumber dana menjadi negatif */}
       <ConfirmDialog
         open={!!warning}
         title="Saldo Sumber Dana Kurang"

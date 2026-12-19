@@ -12,7 +12,7 @@ export default async function PengeluaranPage({
     <TransactionPage
       type="expense"
       title="Pengeluaran"
-      description="Catat pengeluaran harian beserta kategori dan catatannya."
+      description="Pantau setiap pengeluaran harian beserta kategori dan catatannya."
       searchParams={searchParams}
     />
   );

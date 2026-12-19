@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, User, Wallet, X } from "lucide-react";
+import { Heart, LogOut, Menu, Sparkles, User, X } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { logout } from "@/lib/actions/auth";
@@ -16,7 +16,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ArthiaLogo } from "@/components/brand/ArthiaLogo";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface AppShellProps {
   children: ReactNode;
@@ -28,14 +30,12 @@ function NavLink({
   href,
   label,
   icon: Icon,
-  exact,
   active,
   onClick,
 }: {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  exact?: boolean;
   active: boolean;
   onClick?: () => void;
 }) {
@@ -44,16 +44,41 @@ function NavLink({
       href={href}
       onClick={onClick}
       className={cn(
-        "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+        "group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-all duration-200",
         active
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          ? "bg-gradient-to-r from-pastel-purple/90 via-pastel-blue/45 to-pastel-blue/25 font-semibold text-pastel-ink shadow-[0_4px_14px_-8px_rgba(116,95,207,0.45)] dark:from-primary/25 dark:via-primary/15 dark:to-transparent dark:text-foreground"
+          : "font-medium text-muted-foreground hover:bg-muted/80 hover:text-foreground"
       )}
       aria-current={active ? "page" : undefined}
     >
-      <Icon className="h-5 w-5 shrink-0" />
-      {label}
+      <span
+        className={cn(
+          "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors",
+          active
+            ? "bg-white/80 text-primary shadow-sm dark:bg-primary/20 dark:text-primary"
+            : "text-muted-foreground group-hover:text-foreground"
+        )}
+      >
+        <Icon className="h-[17px] w-[17px]" />
+      </span>
+      <span className="truncate">{label}</span>
     </Link>
+  );
+}
+
+function SidebarQuoteCard() {
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-pastel-purple/65 via-pastel-blue/40 to-pastel-pink/40 p-4 dark:from-secondary/80 dark:via-card dark:to-secondary/50">
+      <Sparkles
+        className="pointer-events-none absolute -right-1 top-2 h-6 w-6 text-white/75 dark:text-primary/35"
+        aria-hidden
+      />
+      <p className="relative text-xs leading-relaxed text-pastel-ink/85 dark:text-foreground/85">
+        Kelola keuangan dengan lebih bijak bersama{" "}
+        <span className="font-semibold text-pastel-ink dark:text-foreground">Arthia Daily</span>{" "}
+        <Heart className="inline h-3 w-3 fill-pastel-pink text-primary" aria-hidden />
+      </p>
+    </div>
   );
 }
 
@@ -65,11 +90,13 @@ export function AppShell({ children, user, unread }: AppShellProps) {
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   const nav = (onClick?: () => void) => (
-    <nav className="flex flex-col gap-1">
+    <nav className="flex flex-col gap-1" aria-label="Navigasi utama">
       {NAV_ITEMS.map((item) => (
         <NavLink
           key={item.href}
-          {...item}
+          href={item.href}
+          label={item.label}
+          icon={item.icon}
           active={isActive(item.href, item.exact)}
           onClick={onClick}
         />
@@ -77,25 +104,34 @@ export function AppShell({ children, user, unread }: AppShellProps) {
     </nav>
   );
 
+  const initial = user.name.charAt(0).toUpperCase() || "A";
+
   const profileMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="h-9 w-9 rounded-full bg-primary/10 font-semibold text-primary hover:bg-primary/20"
+          className="h-9 w-9 rounded-full bg-gradient-to-br from-pastel-lavender to-primary p-0 text-sm font-bold text-white shadow-soft transition-transform hover:scale-105 hover:opacity-95"
           aria-label="Menu profil"
         >
-          {user.name.charAt(0).toUpperCase()}
+          {initial}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
-          <p className="truncate text-sm font-semibold">{user.name}</p>
-          <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="py-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pastel-lavender to-primary text-sm font-bold text-white">
+              {initial}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
+              <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
+            </div>
+          </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/profil">
+          <Link href="/profil" className="cursor-pointer">
             <User /> Profil
           </Link>
         </DropdownMenuItem>
@@ -104,7 +140,7 @@ export function AppShell({ children, user, unread }: AppShellProps) {
             e.preventDefault();
             void logout();
           }}
-          className="text-destructive focus:text-destructive"
+          className="cursor-pointer text-destructive focus:bg-pastel-pink/50 focus:text-destructive dark:focus:bg-destructive/20"
         >
           <LogOut /> Keluar
         </DropdownMenuItem>
@@ -115,48 +151,40 @@ export function AppShell({ children, user, unread }: AppShellProps) {
   return (
     <div className="min-h-screen">
       {/* Sidebar desktop */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r bg-card lg:flex">
-        <div className="flex h-16 items-center gap-2 border-b px-5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Wallet className="h-4 w-4" />
-          </span>
-          <span className="text-lg font-bold tracking-tight">KeuanganKu</span>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border/70 bg-card/90 backdrop-blur-md lg:flex">
+        <div className="flex flex-col items-center px-5 pb-4 pt-6">
+          <Link href="/" className="transition-opacity hover:opacity-90">
+            <ArthiaLogo size="md" stacked />
+          </Link>
         </div>
-        <div className="flex-1 overflow-y-auto p-3">{nav()}</div>
-        <div className="border-t p-3">
-          <div className="flex items-center gap-3 rounded-md bg-muted/60 p-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-              {user.name.charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{user.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-            </div>
-          </div>
+
+        <div className="flex-1 overflow-y-auto px-3.5 py-2">{nav()}</div>
+
+        <div className="p-3.5">
+          <SidebarQuoteCard />
         </div>
       </aside>
 
       {/* Header mobile */}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur lg:hidden">
-        <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-border/60 bg-card/85 px-3.5 backdrop-blur-md lg:hidden">
+        <div className="flex items-center gap-1.5">
           <Button
             variant="ghost"
             size="icon"
             aria-label="Buka menu"
+            className="h-9 w-9 rounded-xl"
             onClick={() => setMobileOpen(true)}
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <span className="flex items-center gap-1.5 font-bold">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Wallet className="h-3.5 w-3.5" />
-            </span>
-            KeuanganKu
-          </span>
+          <Link href="/" className="flex items-center">
+            <ArthiaLogo size="sm" />
+          </Link>
         </div>
         <div className="flex items-center gap-1">
+          <ThemeToggle />
           <NotificationBell initialUnread={unread} />
-          {profileMenu}
+          <div className="pl-1">{profileMenu}</div>
         </div>
       </header>
 
@@ -164,40 +192,42 @@ export function AppShell({ children, user, unread }: AppShellProps) {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="absolute inset-0 bg-black/60"
+            className="absolute inset-0 bg-[#25264B]/30 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
             aria-hidden
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-card shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b px-4">
-              <span className="flex items-center gap-2 font-bold">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Wallet className="h-4 w-4" />
-                </span>
-                KeuanganKu
-              </span>
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col rounded-r-3xl bg-card shadow-soft-lg">
+            <div className="flex items-center justify-between border-b border-border/60 px-4 py-4">
+              <Link href="/" onClick={() => setMobileOpen(false)}>
+                <ArthiaLogo size="sm" />
+              </Link>
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label="Tutup menu"
+                className="h-9 w-9 rounded-xl"
                 onClick={() => setMobileOpen(false)}
               >
                 <X className="h-5 w-5" />
               </Button>
             </div>
-            <div className="flex-1 overflow-y-auto p-3">{nav(() => setMobileOpen(false))}</div>
+            <div className="flex-1 overflow-y-auto p-3.5">{nav(() => setMobileOpen(false))}</div>
+            <div className="p-3.5">
+              <SidebarQuoteCard />
+            </div>
           </div>
         </div>
       )}
 
-      {/* Konten */}
+      {/* Konten utama */}
       <div className="lg:pl-64">
-        {/* Bar atas desktop: lonceng + menu profil */}
-        <div className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b bg-background/95 px-6 backdrop-blur lg:flex">
+        {/* Bar atas desktop */}
+        <div className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-1.5 bg-background/70 px-6 backdrop-blur-md lg:flex">
+          <ThemeToggle />
           <NotificationBell initialUnread={unread} />
-          {profileMenu}
+          <div className="pl-1.5">{profileMenu}</div>
         </div>
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-5 sm:px-6 lg:pt-2">{children}</main>
       </div>
     </div>
   );

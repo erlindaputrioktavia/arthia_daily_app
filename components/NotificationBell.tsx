@@ -10,14 +10,14 @@ import { Button } from "@/components/ui/button";
 import type { AlertLevel, AppNotification } from "@/lib/types";
 
 const LEVEL_STYLES: Record<AlertLevel, string> = {
-  info: "bg-info/10 text-info border-info/30",
-  warning: "bg-warning/10 text-warning border-warning/30",
-  danger: "bg-danger/10 text-danger border-danger/30",
+  info: "bg-pastel-blue/50 text-info border-pastel-blue dark:bg-info/20 dark:border-info/30",
+  warning: "bg-amber-100/90 text-warning border-amber-200 dark:bg-warning/20 dark:border-warning/30",
+  danger: "bg-pastel-pink text-danger border-pastel-pink dark:bg-danger/20 dark:border-danger/30",
 };
 
 /**
- * FR-6.4, FR-6.6 — lonceng notifikasi real-time (Supabase Realtime),
- * toast saat notifikasi anggaran masuk, penanda sudah dibaca.
+ * Lonceng notifikasi anggaran real-time (Supabase Realtime),
+ * toast saat notifikasi masuk, penanda sudah dibaca.
  */
 export function NotificationBell({ initialUnread }: { initialUnread: number }) {
   const [unread, setUnread] = useState(initialUnread);
@@ -25,6 +25,11 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const supabase = useMemo(() => createClient(), []);
+
+  // Sinkronkan badge saat server merevalidasi initialUnread (mis. dibaca dari /anggaran)
+  useEffect(() => {
+    setUnread(initialUnread);
+  }, [initialUnread]);
 
   const loadLatest = useCallback(async () => {
     setLoading(true);
@@ -120,25 +125,25 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
         variant="ghost"
         size="icon"
         aria-label={`Notifikasi${unread > 0 ? `, ${unread} belum dibaca` : ""}`}
-        className="relative"
+        className="relative h-9 w-9 rounded-full text-foreground/80 hover:bg-accent hover:text-foreground"
         onClick={() => setOpen((o) => !o)}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-[19px] w-[19px]" />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-destructive-foreground shadow-sm">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </Button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border bg-popover text-popover-foreground shadow-lg">
-          <div className="flex items-center justify-between border-b px-4 py-3">
-            <p className="text-sm font-semibold">Notifikasi Anggaran</p>
+        <div className="absolute right-0 top-full z-50 mt-2.5 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border/80 bg-popover text-popover-foreground shadow-soft-lg">
+          <div className="flex items-center justify-between border-b border-border/70 bg-muted/40 px-4 py-3">
+            <p className="text-sm font-semibold text-foreground">Notifikasi Anggaran</p>
             {unread > 0 && (
               <button
                 onClick={markAllRead}
-                className="flex items-center gap-1 text-xs text-primary hover:underline"
+                className="flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-medium text-primary shadow-sm transition-colors hover:bg-accent"
               >
                 <CheckCheck className="h-3.5 w-3.5" /> Tandai semua
               </button>
@@ -151,7 +156,9 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
             )}
             {!loading && items.length === 0 && (
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-muted-foreground">
-                <Inbox className="h-8 w-8" />
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/70 text-primary">
+                  <Inbox className="h-6 w-6" />
+                </span>
                 <p className="text-sm">Belum ada notifikasi.</p>
               </div>
             )}
@@ -161,13 +168,13 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
                   key={n.id}
                   onClick={() => markRead(n)}
                   className={cn(
-                    "flex w-full items-start gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-muted/50",
-                    !n.is_read && "bg-accent/40"
+                    "flex w-full items-start gap-3 border-b border-border/60 px-4 py-3 text-left transition-colors last:border-0 hover:bg-muted/50",
+                    !n.is_read && "bg-secondary/35 dark:bg-secondary/20"
                   )}
                 >
                   <span
                     className={cn(
-                      "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
+                      "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border",
                       LEVEL_STYLES[n.level]
                     )}
                   >
@@ -186,7 +193,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
                     >
                       {n.message}
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                    <span className="mt-1 block text-xs text-muted-foreground">
                       {formatDateTime(n.created_at)}
                       {!n.is_read && " · baru"}
                     </span>

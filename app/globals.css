@@ -4,62 +4,84 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Arthia Daily — Soft Pastel Light Mode */
+    --background: 250 100% 99%;        /* #FAF9FF */
+    --foreground: 238 34% 22%;         /* #25264B */
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 238 34% 22%;    /* #25264B */
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 238 34% 22%; /* #25264B */
 
-    --primary: 160 84% 39%;
+    --primary: 251 54% 59%;            /* Soft lavender-indigo (AA with white, matches reference) */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 258 100% 93%;         /* #E4D8FF Light Purple tint */
+    --secondary-foreground: 238 34% 22%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 252 60% 96%;
+    --muted-foreground: 238 16% 50%;
 
-    --accent: 160 84% 96%;
-    --accent-foreground: 160 84% 28%;
+    --accent: 254 88% 95%;
+    --accent-foreground: 238 34% 22%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 345 64% 52%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 160 84% 39%;
+    --border: 252 50% 92%;
+    --input: 252 44% 89%;
+    --ring: 259 76% 78%;               /* Soft Lavender ring */
 
-    --radius: 0.5rem;
+    --radius: 1.125rem;
 
-    --info: 199 89% 48%;
-    --warning: 38 92% 45%;
-    --danger: 0 72% 51%;
-    --success: 142 71% 40%;
+    /* Pastel card surfaces inspired by Arthia Daily reference */
+    --surface-lavender: 256 100% 95%;  /* #EFEAFF */
+    --surface-pink: 342 100% 96%;      /* #FFECF2 */
+    --surface-mint: 172 62% 93%;       /* #E2F8F5 */
+    --surface-blue: 226 100% 95%;      /* #E6EDFF */
+
+    /* Semantic tones tuned to harmonize with Soft Mint, Soft Pink & Soft Blue */
+    --info: 226 70% 56%;
+    --warning: 34 84% 44%;
+    --danger: 345 62% 52%;
+    --success: 166 54% 34%;
   }
 
   .dark {
-    --background: 222.2 47.4% 11.2%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 47.4% 13%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 47.4% 13%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 160 84% 45%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 50.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 160 84% 45%;
+    /* Arthia Daily — Calm Evening Dark Mode (secondary priority) */
+    --background: 240 28% 12%;
+    --foreground: 252 60% 96%;
+
+    --card: 241 26% 16%;
+    --card-foreground: 252 60% 96%;
+
+    --popover: 241 26% 16%;
+    --popover-foreground: 252 60% 96%;
+
+    --primary: 259 78% 76%;            /* Closer to #C9B5F5 on dark bg */
+    --primary-foreground: 238 34% 16%;
+
+    --secondary: 244 26% 24%;
+    --secondary-foreground: 252 60% 96%;
+
+    --muted: 242 22% 21%;
+    --muted-foreground: 245 24% 72%;
+
+    --accent: 246 28% 25%;
+    --accent-foreground: 258 100% 92%;
+
+    --destructive: 345 72% 62%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 242 22% 26%;
+    --input: 242 22% 28%;
+    --ring: 226 100% 82%;
+
+    --info: 226 92% 76%;
+    --warning: 38 92% 68%;
+    --danger: 345 86% 74%;
+    --success: 168 62% 62%;
   }
 }
 
@@ -68,7 +90,17 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: "tnum";
+    background-image:
+      radial-gradient(60rem 36rem at 8% -10%, rgba(228, 216, 255, 0.42), transparent 60%),
+      radial-gradient(50rem 32rem at 96% 4%, rgba(213, 243, 240, 0.45), transparent 58%),
+      radial-gradient(46rem 28rem at 85% 96%, rgba(255, 225, 235, 0.32), transparent 60%);
+    background-attachment: fixed;
+  }
+  .dark body {
+    background-image:
+      radial-gradient(52rem 32rem at 12% -8%, rgba(201, 181, 245, 0.1), transparent 60%),
+      radial-gradient(46rem 28rem at 92% 8%, rgba(184, 201, 255, 0.08), transparent 58%);
   }
 }

@@ -8,6 +8,7 @@ import {
 import { toMonthInputValue } from "@/lib/time";
 import { formatMonthLabel } from "@/lib/format";
 import { TransactionListView } from "@/components/TransactionListView";
+import { ShoppingBagIllustration, WalletIllustration } from "@/components/brand/FinanceIllustrations";
 
 interface SearchParams {
   bulan?: string;
@@ -16,8 +17,8 @@ interface SearchParams {
 }
 
 /**
- * Halaman daftar transaksi (dipakai /pemasukan & /pengeluaran).
- * Filter: bulan (WIB), kategori, sumber — FR-3.3.
+ * Halaman daftar transaksi (dipakai bersama oleh /pemasukan & /pengeluaran).
+ * Filter server: bulan (WIB), kategori, dan sumber dana dari Supabase.
  */
 export async function TransactionPage({
   type,
@@ -47,16 +48,27 @@ export async function TransactionPage({
     getCategories(supabase),
   ]);
 
-  return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </div>
+  const income = type === "income";
 
-      <p className="text-sm font-medium text-muted-foreground">
-        Periode: {formatMonthLabel(month)}
-      </p>
+  return (
+    <div className="space-y-6">
+      {/* Header halaman */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
+            {title}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        </div>
+        <div className="hidden items-center gap-3 sm:flex">
+          <span className="inline-flex items-center rounded-full border border-border/80 bg-card/85 px-3.5 py-1.5 text-xs font-semibold text-foreground/80 shadow-sm">
+            Periode · {formatMonthLabel(month)}
+          </span>
+          <div className="pointer-events-none -my-3 w-20 opacity-95">
+            {income ? <WalletIllustration /> : <ShoppingBagIllustration />}
+          </div>
+        </div>
+      </div>
 
       <TransactionListView
         type={type}

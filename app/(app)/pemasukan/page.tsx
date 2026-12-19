@@ -12,7 +12,7 @@ export default async function PemasukanPage({
     <TransactionPage
       type="income"
       title="Pemasukan"
-      description="Catat pemasukan: uang saku dari orangtua dan penghasilan tambahan."
+      description="Kelola semua catatan pemasukanmu dengan rapi dan teratur."
       searchParams={searchParams}
     />
   );
